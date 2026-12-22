@@ -3,6 +3,8 @@
 A guide and scripts for running the [CARLA](https://carla.org) 0.9.16 driving simulator on an Apple Silicon Mac,
 with 3D graphics, working cameras and the Python API.
 
+> **Experimental:** this has run on one Mac, and the full setup has not been followed from scratch on another.
+
 ![A CARLA camera frame rendered on an M2 Pro](docs/carla-on-mac.png)
 
 CARLA has no Mac version. This runs the **Windows** build through translation layers:
@@ -20,7 +22,7 @@ CARLA has no Mac version. This runs the **Windows** build through translation la
 
 ## What you need
 
-- An Apple Silicon Mac
+- An Apple Silicon Mac with **16 GB of memory or more**. An 8 GB Mac is likely to fail: CARLA alone uses about 4 GB
 - About 30 GB of free disk space
 - [Homebrew](https://brew.sh)
 
@@ -53,8 +55,6 @@ This is the one step you do by hand.
 4. When the Configure window opens, close it. Don't change anything there.
 
 ## Step 3: Run the setup
-
-While the repository is private, cloning needs a GitHub account that has been given access.
 
 ```bash
 git clone https://github.com/davidj2272/carla-on-mac.git
@@ -146,3 +146,11 @@ For what was tried and why these settings were chosen, see [How it works](docs/h
 - Maps other than Town02 and Town10
 
 CARLA listens on ports 2000-2002 on all network interfaces, so stop it on networks you don't trust.
+
+## License and credits
+
+The scripts and guide in this repository are under the [MIT License](LICENSE). The repository contains none of
+CARLA, Wine or Apple's software; you download those yourself, under their own licenses.
+
+The screenshot was rendered with [CARLA](https://github.com/carla-simulator/carla), whose code is MIT licensed and
+whose visual assets are under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
