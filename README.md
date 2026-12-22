@@ -1,63 +1,148 @@
-# CARLA on an Apple Silicon Mac
+# How to run CARLA on a Mac
 
-Runs the Windows build of the [CARLA](https://carla.org) 0.9.16 driving simulator on macOS, with working
-cameras and the Python API. CARLA has no Mac version, so this uses Wine 11 (through
-[Sikarugir](https://github.com/Sikarugir-App)), Rosetta 2, and Apple's D3DMetal to translate DirectX 12 to Metal.
+A guide and scripts for running the [CARLA](https://carla.org) 0.9.16 driving simulator on an Apple Silicon Mac,
+with 3D graphics, working cameras and the Python API.
 
-This repo contains only scripts. CARLA itself is downloaded during setup.
+![A CARLA camera frame rendered on an M2 Pro](docs/carla-on-mac.png)
 
-**Tested on one machine:** M2 Pro, 16 GB memory, macOS 27.3. Unofficial, and not affiliated with CARLA.
+CARLA has no Mac version. This runs the **Windows** build through translation layers:
 
-## Setup
+| CARLA expects | On the Mac | Provided by |
+|---|---|---|
+| Windows | Wine 11 | [Sikarugir](https://github.com/Sikarugir-App) |
+| An Intel/AMD processor | Rosetta 2 | Apple |
+| DirectX 12 | Metal | D3DMetal, included in the wrapper |
 
-You need about 30 GB of free disk space, [Homebrew](https://brew.sh) and Rosetta 2
-(`softwareupdate --install-rosetta`).
+**Tested on one machine only:** M2 Pro, 16 GB memory, macOS 27.3. Unofficial, and not affiliated with CARLA or Apple.
 
-1. Install the tools:
-   ```bash
-   brew tap Sikarugir-App/sikarugir
-   brew trust sikarugir-app/sikarugir
-   brew install --cask sikarugir-app/sikarugir/sikarugir
-   brew install aria2 python
-   ```
-2. Open **Sikarugir Creator**, choose the engine `WS12WineSikarugir11.0_2`, and create a wrapper named exactly
-   `CARLA`. If the engine download shows an error, reopen the app and select it again. Close the Configure window.
-3. Run the setup, which downloads 7.8 GB:
-   ```bash
-   ./setup.sh
-   ```
+> **Warning:** CARLA can use enough memory to freeze and reboot a 16 GB Mac. It happened while making this.
+> Start it only with the scripts here, which include a memory guard.
 
-Once it works, you can delete the `download` folder.
+## What you need
 
-## Use
+- An Apple Silicon Mac
+- About 30 GB of free disk space
+- [Homebrew](https://brew.sh)
+
+## Step 1: Install the tools
+
+```bash
+softwareupdate --install-rosetta
+```
+```bash
+brew tap Sikarugir-App/sikarugir
+```
+```bash
+brew trust sikarugir-app/sikarugir
+```
+```bash
+brew install --cask sikarugir-app/sikarugir/sikarugir
+```
+```bash
+brew install aria2 python git
+```
+
+## Step 2: Create the Windows wrapper
+
+This is the one step you do by hand.
+
+1. Open **Sikarugir Creator**.
+2. Click **Change** and choose the engine `WS12WineSikarugir11.0_2`. If the download shows an error, quit,
+   reopen and select it again.
+3. Click **Create** and name the wrapper exactly `CARLA`.
+4. When the Configure window opens, close it. Don't change anything there.
+
+## Step 3: Run the setup
+
+While the repository is private, cloning needs a GitHub account that has been given access.
+
+```bash
+git clone https://github.com/davidj2272/carla-on-mac.git
+```
+```bash
+cd carla-on-mac
+```
+```bash
+./setup.sh
+```
+
+This downloads CARLA (7.8 GB, about 18 GB unpacked), installs a Windows copy of Python 3.12 with the `carla`
+package inside the wrapper, and applies the settings that made it work. It is safe to run again.
+
+## Step 4: Drive
+
+```bash
+./play.sh
+```
+
+Wait for the window named **pygame window**, click it, and drive with **W** (gas), **S** (brake), **A/D** (steer),
+**Q** (reverse), **P** (autopilot) and **Tab** (camera). **Esc** quits and shuts CARLA down.
+
+To watch a self-driving car instead:
+
+```bash
+./autodrive.sh
+```
+
+After setup you can delete the `download` folder to free 8 GB.
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `./play.sh [cars]` | Drive a car with W/A/S/D. Esc quits. |
-| `./autodrive.sh [cars] [cautious\|normal\|aggressive]` | Watch CARLA's built-in agent drive |
-| `./start-carla.sh` / `./stop-carla.sh` | Start or stop only the simulator |
-| `./carla-python.sh script.py [args]` | Run your own CARLA script (the simulator must be running) |
+| `./play.sh [cars]` | Drive a car, with 10 other cars by default |
+| `./autodrive.sh [cars] [cautious\|normal\|aggressive]` | CARLA's built-in agent drives |
+| `./start-carla.sh` | Start only the simulator |
+| `./stop-carla.sh` | Stop it, even if frozen |
+| `./carla-python.sh script.py [args]` | Run your own script (start the simulator first) |
 
-Examples are in `scripts/`: `hello.py` checks the connection, `drive.py` saves camera images to `output/`, and
+## Write your own scripts
+
+Scripts run in the Windows Python inside the wrapper, not your Mac's Python:
+
+```bash
+./start-carla.sh
+```
+```bash
+./carla-python.sh scripts/hello.py
+```
+```bash
+./carla-python.sh scripts/drive.py 15
+```
+```bash
+./stop-carla.sh
+```
+
+`hello.py` checks the connection, `drive.py` puts a car on autopilot and saves camera images to `output/`, and
 `clear.py` removes all cars.
 
-The built-in agent reads exact positions from the simulator. It does not use cameras.
+Before destroying actors, stop sensors and turn autopilot off, as `drive.py` does. Otherwise the script can crash.
+
+The built-in agent behind `autodrive.sh` reads exact positions from the simulator. It does not use cameras.
 
 ## Memory safety
 
-CARLA can use enough memory to crash a 16 GB Mac, so `start-carla.sh` allows only one copy and runs `guard.sh`,
-which kills CARLA if it passes 7 GB, if free memory falls below 25%, or if swap grows by 3 GB. The limits are in
-`common.sh`. **Don't open CARLA.app directly**, because that skips the guard.
+`start-carla.sh` allows only one copy and runs `guard.sh`, which kills CARLA if it uses over 7 GB, if free memory
+falls below 25%, or if swap grows by 3 GB. It won't start below 50% free memory. The limits are in `common.sh`.
 
-## Problems we hit
+**Don't open CARLA.app directly**, because that skips the guard. **Don't switch to a large map** such as Town10.
 
-| Symptom | Cause and fix |
+## Troubleshooting
+
+| Symptom | Fix |
 |---|---|
-| Opening the wrapper only shows Configure | The program path is wrong. Re-run `./setup.sh`, and don't edit "Windows app" by hand. |
-| Hidden "DX12 is not supported" dialog | The default DXMT layer has no DirectX 12. Use D3DMetal. |
-| Server hangs once a camera streams | Happened with DXMT and DXVK in DirectX 11 mode. Use D3DMetal. |
-| Memory passes 10 GB | Town10HD is too heavy. Setup switches to Town02. A map given on the command line is ignored. |
-| Script crashes as it exits | Stop sensors and turn autopilot off before destroying actors, as `drive.py` does. |
-| Server frozen after killing a script | Run `./stop-carla.sh`, then start again. |
+| "Not starting: only N% of memory is free" | Close some apps and try again |
+| Opening the wrapper only shows Configure | Re-run `./setup.sh`. Don't edit "Windows app" by hand |
+| Script times out connecting, or the server is frozen | `./stop-carla.sh`, then start again |
+| CARLA closes by itself | Read `guard.log` for the reason |
+| `play.sh` window closes early | Read `last-run.log` |
+
+For what was tried and why these settings were chosen, see [How it works](docs/how-it-works.md).
+
+## Not tested
+
+- The full `setup.sh` download on a second Mac
+- Other Mac models, memory sizes or macOS versions
+- Maps other than Town02 and Town10
 
 CARLA listens on ports 2000-2002 on all network interfaces, so stop it on networks you don't trust.
