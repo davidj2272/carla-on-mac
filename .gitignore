@@ -1,0 +1,8 @@
+# Allowlist: only our own scripts and docs, never CARLA, downloads, images or logs
+/*
+!/.gitignore
+!/README.md
+!/*.sh
+!/scripts/
+__pycache__/
+.DS_Store
